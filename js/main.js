@@ -561,10 +561,10 @@ function drawStageSelect() {
   ctx.font = 'bold 40px system-ui, sans-serif';
   ctx.fillText('CHOOSE A STAGE', STAGE.w / 2, 64);
   // a grid of small previews, four to a row, with the picked stage's details underneath
-  const sc = 0.17, cw = STAGE.w * sc, ch = STAGE.h * sc, gx = 28, gy = 56;
+  const sc = 0.12, cw = STAGE.w * sc, ch = STAGE.h * sc, gx = 28, gy = 46, top = 80;
   const x0 = (STAGE.w - STAGE_COLS * cw - (STAGE_COLS - 1) * gx) / 2;
   STAGES.forEach((st, k) => {
-    const x = x0 + (k % STAGE_COLS) * (cw + gx), y = 88 + Math.floor(k / STAGE_COLS) * (ch + gy);
+    const x = x0 + (k % STAGE_COLS) * (cw + gx), y = top + Math.floor(k / STAGE_COLS) * (ch + gy);
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip();
     ctx.translate(x, y);
@@ -578,11 +578,11 @@ function drawStageSelect() {
     ctx.textAlign = 'center';
     ctx.fillStyle = on ? '#ffffff' : '#9fb0c8';
     ctx.font = 'bold 15px system-ui, sans-serif';
-    ctx.fillText(st.name, x + cw / 2, y + ch + 22, cw);
+    ctx.fillText(st.name, x + cw / 2, y + ch + 20, cw);
     ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText(st.school ? `Home of ${st.school}` : 'Neutral field', x + cw / 2, y + ch + 40, cw);
+    ctx.fillText(st.school ? `Home of ${st.school}` : 'Neutral field', x + cw / 2, y + ch + 37, cw);
   });
-  const st = STAGES[game.stageIdx], y = 88 + Math.ceil(STAGES.length / STAGE_COLS) * (ch + gy) + 10;
+  const st = STAGES[game.stageIdx], y = top + Math.ceil(STAGES.length / STAGE_COLS) * (ch + gy) + 24;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 26px system-ui, sans-serif';

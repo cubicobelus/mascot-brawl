@@ -11,6 +11,10 @@
 //   Folsom Field (Colorado): Ralphie runs the field edge to edge at the start and after each KO (jump it)
 //   Milan Puskar (West Virginia): Country Roads plays and the floating platforms drift side to side
 //   Neyland (Tennessee): the Vol Navy, two boats off the edges that a falling fighter can land on
+//   Jordan-Hare (Auburn): War Eagle circles, locks on one fighter, then dives straight through the mark
+//   Vaught-Hemingway (Ole Miss): the platforms are Grove tents that bounce anyone landing hard
+//   Davis Wade (Mississippi State): cowbells ring and a sound wave runs along the floor (jump it)
+//   Williams-Brice (South Carolina): a sandstorm blows and two solid dunes rise on the field
 
 // ---- shared drawing ----
 
@@ -649,6 +653,401 @@ function neylandOverlay(ctx, hz) {
   }
 }
 
+// ---- Jordan-Hare Stadium (Auburn) ----
+
+const AU = { navy: '#0c2340', orange: '#e87722' };
+const EAGLE = { circle: 150, lock: 48, speed: 24, cx: 640, cy: 290, rx: 420, ry: 45 };
+const jordanLook = {
+  sky: ['#14264a', '#4a4a7a', '#e8905a', '#2a1a14'], stands: '#0c1428', rows: [AU.orange, AU.navy],
+  crowd: [AU.navy, AU.orange, AU.navy, '#f2f2f2'], board: { title: 'AUBURN TIGERS', name: 'JORDAN-HARE STADIUM', city: 'AUBURN, AL', color: AU.orange },
+  lights: '#fff1d0', ez: AU.navy, ez2: AU.orange, label: 'AUBURN', platTop: AU.orange, platSide: AU.navy,
+  extra(ctx) {
+    // pines along the horizon, black against the sunset
+    ctx.fillStyle = '#1a1a26';
+    for (let x = 0; x < STAGE.w; x += 24) {
+      const h = 40 + ((x * 11) % 31);
+      ctx.beginPath(); ctx.moveTo(x - 12, 312); ctx.lineTo(x, 312 - h); ctx.lineTo(x + 12, 312); ctx.fill();
+    }
+  },
+};
+function jordanBack(ctx, hz) { stadiumBack(ctx, jordanLook, hz); }
+function jordanInit() { return { t: 0, eagle: null, next: Math.random() < 0.5 ? 0 : 1 }; }
+function jordanUpdate(hz, fighters, hit) {
+  hz.t++;
+  // War Eagle every 20 s: circles for 2.5 s, locks on one fighter (the two players take turns), then dives
+  if (hz.t % 1200 === 600 && !hz.eagle) hz.eagle = { ph: 'circle', t: 0, x: -200, y: EAGLE.cy, vx: 1, vy: 0, hit: new Set() };
+  const e = hz.eagle;
+  if (!e) return;
+  e.t++;
+  if (e.ph === 'circle') {
+    const k = Math.min(1, e.t / 45), rx = EAGLE.rx + (1 - k) * (1 - k) * 420, a = Math.PI * 0.95 + e.t * 0.045;
+    const nx = EAGLE.cx + Math.cos(a) * rx, ny = EAGLE.cy + Math.sin(a) * EAGLE.ry;
+    e.vx = nx - e.x || e.vx; e.vy = ny - e.y; e.x = nx; e.y = ny;
+    if (e.t >= EAGLE.circle) {
+      let f = fighters[hz.next];
+      if (f.dead) f = fighters[1 - hz.next];
+      hz.next = 1 - hz.next;
+      if (f.dead) { hz.eagle = null; return; }
+      e.ph = 'lock'; e.t = 0; e.tx = f.x; e.ty = f.y - f.h / 2; e.tgt = f.idx;
+      e.vy = 0; e.vx = e.tx > e.x ? 1 : -1;
+    }
+  } else if (e.ph === 'lock') {
+    if (e.t >= EAGLE.lock) {
+      const dx = e.tx - e.x, dy = e.ty - e.y, n = Math.hypot(dx, dy);
+      e.dx = n < 1 ? 0 : dx / n; e.dy = n < 1 ? 1 : dy / n;
+      e.ph = 'dive'; e.t = 0;
+    }
+  } else {
+    // a straight dive through the locked point: it never steers, so it can be dodged
+    e.x += e.dx * EAGLE.speed; e.y += e.dy * EAGLE.speed;
+    e.vx = e.dx; e.vy = e.dy;
+    const box = { x: e.x - 36, y: e.y - 30, w: 72, h: 60 };
+    for (const f of fighters) {
+      if (e.hit.has(f) || f.dead || f.invuln || !overlap(box, f.box())) continue;
+      e.hit.add(f);
+      const dir = Math.abs(e.dx) > 0.15 ? Math.sign(e.dx) : (Math.sign(f.x - e.x) || 1);
+      hit({ x: e.x, facing: dir }, f, { dmg: 7, base: 10, scale: 0.055, angle: 50 });
+    }
+    if (e.x < -260 || e.x > STAGE.w + 260 || e.y > 1000 || e.y < -300 || e.t > 200) hz.eagle = null;
+  }
+}
+// a golden eagle seen from the side, facing +x before the scale and rotation
+function drawWarEagle(ctx, x, y, dir, tilt, flap, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir * s, s);
+  ctx.rotate(tilt);
+  const w = Math.sin(flap) * 0.9;
+  const wing = (shade, a, back) => {
+    ctx.save();
+    ctx.rotate(a);
+    blob(ctx, shade, () => { ctx.moveTo(-4, 0); ctx.quadraticCurveTo(-30, -48 + back, -72, -34 + back); ctx.quadraticCurveTo(-52, -18, -50, -4); ctx.quadraticCurveTo(-30, -2, -4, 6); ctx.closePath(); }, 2);
+    ctx.fillStyle = '#f2f2f2';
+    ctx.beginPath(); ctx.moveTo(-40, -22 + back); ctx.lineTo(-68, -32 + back); ctx.lineTo(-52, -15); ctx.fill();
+    ctx.restore();
+  };
+  wing('#5a3a1e', w * 0.6, 6);
+  blob(ctx, '#7a5228', () => { ctx.ellipse(0, 0, 30, 13, 0, 0, Math.PI * 2); }, 2);
+  blob(ctx, '#f2f2f2', () => { ctx.moveTo(-26, -4); ctx.lineTo(-52, -9); ctx.lineTo(-52, 9); ctx.lineTo(-26, 5); ctx.closePath(); }, 2);
+  blob(ctx, '#f2f2f2', () => { ctx.arc(30, -7, 10, 0, Math.PI * 2); }, 2);
+  blob(ctx, '#f2c21b', () => { ctx.moveTo(38, -10); ctx.quadraticCurveTo(52, -8, 46, 2); ctx.lineTo(38, -3); ctx.closePath(); }, 1.5);
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(33, -9, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f2c21b'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(6, 11); ctx.lineTo(10, 20); ctx.moveTo(-2, 11); ctx.lineTo(0, 20); ctx.stroke();
+  wing('#6a4524', w * 0.6 + 0.35, 0);
+  ctx.restore();
+}
+function jordanFront(ctx, hz) {
+  const e = hz.eagle;
+  if (!e) return;
+  if (e.ph === 'lock') {
+    // the reticle where the dive will go through
+    const k = e.t / EAGLE.lock, r = 26 + (1 - k) * 34;
+    ctx.save();
+    ctx.translate(e.tx, e.ty);
+    ctx.strokeStyle = (game.t % 8 < 4) ? '#ff3b2a' : '#ffd0a0';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r - 12, 0); ctx.lineTo(-r + 10, 0); ctx.moveTo(r - 10, 0); ctx.lineTo(r + 12, 0);
+    ctx.moveTo(0, -r - 12); ctx.lineTo(0, -r + 10); ctx.moveTo(0, r - 10); ctx.lineTo(0, r + 12); ctx.stroke();
+    ctx.restore();
+  }
+  const dive = e.ph === 'dive', dir = Math.sign(dive ? e.dx : e.vx) || 1;
+  const tilt = dive ? Math.atan2(e.dy, Math.abs(e.dx)) : Math.atan2(e.vy, Math.abs(e.vx) + 0.001) * 0.6;
+  drawWarEagle(ctx, e.x, e.y + (e.ph === 'lock' ? Math.sin(game.t / 6) * 4 : 0), dir, tilt, dive ? 0.5 : game.t / (e.ph === 'lock' ? 3 : 5), dive ? 1.15 : 1);
+}
+function jordanOverlay(ctx, hz) {
+  const e = hz.eagle;
+  if (e && e.ph === 'lock') {
+    hazardText(ctx, 'WAR EAGLE!', AU.orange, EAGLE.lock - e.t, EAGLE.lock, 190, 54);
+    ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillStyle = '#f2f2f2'; ctx.textAlign = 'center';
+    ctx.fillText('it dives at the mark: get out of the way', 640, 218);
+  }
+}
+
+// ---- Vaught-Hemingway Stadium (Ole Miss) ----
+
+const OM = { red: '#ce1126', navy: '#14213d' };
+const TENT_BOUNCE = { minV: 4, keep: 0.85, cap: 1.3 };
+const vaughtLook = {
+  sky: ['#4a86c8', '#9ac4e8', '#e8e8c8', '#2a4a2a'], stands: '#10182c', rows: [OM.red, OM.navy],
+  crowd: [OM.red, OM.navy, '#f2f2f2', OM.red], board: { title: 'REBELS', name: 'VAUGHT-HEMINGWAY STADIUM', city: 'OXFORD, MS', color: '#ff4a5a' },
+  lights: '#fffbe8', ez: OM.red, ez2: OM.navy, label: 'OLE MISS', platTop: OM.red, platSide: OM.navy,
+  extra(ctx) {
+    // the Grove: oaks along the horizon with white tents under them
+    for (let x = 30; x < STAGE.w; x += 150) {
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(x - 5, 262, 10, 50);
+      ctx.fillStyle = (x / 150) % 2 ? '#2e6a30' : '#3a7a38';
+      ctx.beginPath(); ctx.arc(x, 250, 36, 0, Math.PI * 2); ctx.arc(x - 28, 266, 26, 0, Math.PI * 2); ctx.arc(x + 28, 266, 26, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#f2f2f2';
+    for (let x = 80; x < STAGE.w; x += 150) { ctx.beginPath(); ctx.moveTo(x - 24, 312); ctx.lineTo(x, 288); ctx.lineTo(x + 24, 312); ctx.fill(); }
+  },
+};
+function vaughtBack(ctx, hz) { stadiumBack(ctx, vaughtLook, hz); }
+function vaughtInit() { return { t: 0, squash: [0, 0, 0], prev: new Map() }; }
+// the three platforms drawn as Grove tents: a striped canopy with poles down to the field
+function vaughtGround(ctx, hz) {
+  drawGoalposts(ctx);
+  drawField(ctx, vaughtLook.ez, vaughtLook.ez2, [vaughtLook.label, vaughtLook.label]);
+  STAGE.plats.forEach((p, i) => {
+    const sq = hz && game.hazards ? hz.squash[i] : 0, w = p.x2 - p.x1, dip = sq * 9;
+    ctx.fillStyle = '#c8c8d0';
+    for (const x of [p.x1 + 8, p.x2 - 10]) ctx.fillRect(x, p.y + 10, 3, STAGE.main.y - p.y - 8);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(p.x1 + 6, p.y + 24 + dip, w - 12, 4);
+    // canopy: vertical stripes under a top bar; the middle dips when someone bounces
+    const n = 10, sw = w / n;
+    for (let k = 0; k < n; k++) {
+      const x = p.x1 + k * sw, mid = (x + sw / 2 - (p.x1 + w / 2)) / (w / 2), d = dip * (1 - mid * mid);
+      ctx.fillStyle = k % 2 ? OM.navy : OM.red;
+      ctx.beginPath();
+      ctx.moveTo(x, p.y); ctx.lineTo(x + sw + 0.5, p.y);
+      ctx.lineTo(x + sw + 0.5, p.y + 14 + d + sq * 4);
+      ctx.quadraticCurveTo(x + sw / 2, p.y + 22 + d + sq * 6, x, p.y + 14 + d + sq * 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#f2f2f2'; ctx.fillRect(p.x1, p.y, w, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(p.x1, p.y, w, 1);
+  });
+}
+function vaughtUpdate(hz, fighters) {
+  hz.t++;
+  for (let i = 0; i < 3; i++) hz.squash[i] *= 0.86;
+  for (const f of fighters) {
+    const r = hz.prev.get(f);
+    if (r && !f.dead && f.onGround && f.onPlat && !r.onGround) {
+      // landed on a tent this tick: its landing speed is the speed it had, plus this tick's gravity
+      const i = STAGE.plats.findIndex(p => Math.abs(f.y - p.y) < 0.5 && f.x > p.x1 && f.x < p.x2);
+      const v = Math.min(f.m.fallSpeed * 1.5, r.vy + f.m.gravity);
+      if (i >= 0 && v > TENT_BOUNCE.minV) {
+        f.vy = -Math.min(v * TENT_BOUNCE.keep, f.m.jump * TENT_BOUNCE.cap);
+        f.onGround = false; f.onPlat = false; f.squash = 0;
+        // the bounce refreshes nothing
+        f.jumps = r.jumps; f.upUsed = r.upUsed; f.sideUsed = r.sideUsed;
+        hz.squash[i] = 1;
+        fxRing(f.x, f.y, 'rgba(255,255,255,0.7)', 8, 2, 12);
+        burst(f.x, f.y, i % 2 ? OM.red : '#f2f2f2', 8, 3);
+      }
+    }
+    hz.prev.set(f, { onGround: f.onGround, vy: f.vy, jumps: f.jumps, upUsed: f.upUsed, sideUsed: f.sideUsed });
+  }
+}
+
+// ---- Davis Wade Stadium (Mississippi State) ----
+
+const MSU = { maroon: '#5d1725', white: '#ffffff' };
+const WAVE = { warn: 60, speed: 7, h: 30 };
+const davisLook = {
+  sky: ['#1c1428', '#5a2a3a', '#d08a6a', '#2a1a18'], stands: '#180c10', rows: [MSU.maroon, MSU.white],
+  crowd: [MSU.maroon, MSU.white, MSU.maroon, MSU.maroon], board: { title: 'BULLDOGS', name: 'DAVIS WADE STADIUM', city: 'STARKVILLE, MS', color: '#f2f2f2' },
+  lights: '#fff1d8', ez: MSU.maroon, ez2: MSU.white, label: 'STATE', platTop: MSU.white, platSide: MSU.maroon,
+  extra(ctx) {
+    // a giant cowbell hanging over the skyline
+    ctx.save(); ctx.translate(1010, 110); ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#e8e0d0';
+    ctx.beginPath(); ctx.moveTo(-30, 70); ctx.lineTo(-18, 0); ctx.lineTo(18, 0); ctx.lineTo(30, 70); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = MSU.maroon; ctx.fillRect(-32, 62, 64, 10);
+    ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, -4, 12, Math.PI, 0); ctx.stroke();
+    ctx.restore();
+  },
+};
+function davisBack(ctx, hz) { stadiumBack(ctx, davisLook, hz); }
+function davisInit() { return { t: 0, warn: 0, dir: Math.random() < 0.5 ? 1 : -1, wave: null, first: true }; }
+function davisUpdate(hz, fighters, hit) {
+  hz.t++;
+  // every 18 s: 1 s of cowbells, then a sound wave runs the length of the main floor; the sides take turns
+  if (hz.t % 1080 === 540 && !hz.wave && !hz.warn) {
+    if (hz.first) hz.first = false; else hz.dir = -hz.dir;
+    hz.warn = WAVE.warn;
+  }
+  const S = STAGE.main;
+  if (hz.warn > 0 && --hz.warn === 0) hz.wave = { x: hz.dir > 0 ? S.x1 : S.x2, hit: new Set() };
+  const w = hz.wave;
+  if (!w) return;
+  w.x += hz.dir * WAVE.speed;
+  const box = { x: w.x - 16, y: S.y - WAVE.h, w: 32, h: WAVE.h };
+  for (const f of fighters) {
+    // only fighters standing on the main floor: airborne ones and those on platforms are clear
+    if (w.hit.has(f) || f.dead || f.invuln || !f.onGround || f.onPlat || Math.abs(f.y - S.y) > 1 || !overlap(box, f.box())) continue;
+    w.hit.add(f);
+    hit({ x: w.x, facing: hz.dir }, f, { dmg: 5, base: 8, scale: 0.02, angle: 90 });
+  }
+  if (w.x < S.x1 - 30 || w.x > S.x2 + 30) hz.wave = null;
+  else if (hz.t % 3 === 0) fxDust(w.x, S.y, 1, -hz.dir, 0.8);
+}
+function drawCowbell(ctx, x, y, a, s) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+  ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -4, 7, Math.PI, 0); ctx.stroke();
+  blob(ctx, '#d8c8a0', () => { ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.lineTo(13, 22); ctx.lineTo(-13, 22); ctx.closePath(); }, 2);
+  ctx.fillStyle = MSU.maroon; ctx.fillRect(-13, 18, 26, 4);
+  ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 25, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function davisFront(ctx, hz) {
+  const S = STAGE.main;
+  if (hz.warn > 0) {
+    // cowbells shaking at the edge the wave starts from
+    const x = hz.dir > 0 ? S.x1 - 26 : S.x2 + 26;
+    for (const [dy, s] of [[-120, 1.3], [-88, 1.6], [-50, 1.3]]) drawCowbell(ctx, x + (dy === -88 ? 0 : hz.dir * 14), S.y + dy, Math.sin(game.t * 1.3 + dy) * 0.4, s);
+  }
+  const w = hz.wave;
+  if (!w) return;
+  // sound waves: arcs bulging in the running direction, maroon with a white edge
+  for (let k = 0; k < 3; k++) {
+    const cx = w.x - hz.dir * k * 11, ry = WAVE.h / 2 - k * 1.5;
+    for (const [col, lw] of [[MSU.white, 8], [MSU.maroon, 4]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath();
+      if (hz.dir > 0) ctx.ellipse(cx, S.y - WAVE.h / 2, 7, ry, 0, -Math.PI / 2, Math.PI / 2);
+      else ctx.ellipse(cx, S.y - WAVE.h / 2, 7, ry, 0, Math.PI / 2, Math.PI * 1.5);
+      ctx.stroke();
+    }
+  }
+}
+function davisOverlay(ctx, hz) {
+  if (hz.warn > 0) {
+    hazardText(ctx, 'COWBELLS!', MSU.white, hz.warn, WAVE.warn, 190, 54);
+    ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillStyle = '#f2f2f2'; ctx.textAlign = 'center';
+    ctx.fillText('a sound wave runs the floor: jump it', 640, 218);
+    ctx.globalAlpha = (game.t % 10 < 5) ? 1 : 0.4;
+    ctx.fillStyle = '#ff8a9a'; ctx.font = '900 64px system-ui, sans-serif';
+    ctx.fillText(hz.dir > 0 ? '!>' : '<!', hz.dir > 0 ? 60 : 1220, 470);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---- Williams-Brice Stadium (South Carolina) ----
+
+const SC = { garnet: '#73000a', black: '#000000' };
+const DUNE = { w: 90, h: 36, rise: 30, stay: 360, sink: 60, warn: 60, storm: 240 };
+const wbLook = {
+  sky: ['#2a0e18', '#8a3a30', '#f0a050', '#2a1810'], stands: '#1a0a0c', rows: [SC.garnet, '#f2f2f2'],
+  crowd: [SC.garnet, SC.garnet, '#f2f2f2', SC.black], board: { title: 'GAMECOCKS', name: 'WILLIAMS-BRICE STADIUM', city: 'COLUMBIA, SC', color: '#ff6a5a' },
+  lights: '#fff1d0', ez: SC.garnet, ez2: SC.black, label: 'CAROLINA', platTop: '#f2f2f2', platSide: SC.garnet,
+  extra(ctx) {
+    // a big low sun and palmettos on the horizon
+    ctx.fillStyle = '#ffd890';
+    ctx.beginPath(); ctx.arc(250, 270, 44, Math.PI, 0); ctx.fill();
+    for (const x of [90, 420, 880, 1190]) {
+      ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, 312); ctx.quadraticCurveTo(x + 8, 270, x - 4, 232); ctx.stroke();
+      ctx.lineWidth = 5;
+      for (let k = 0; k < 7; k++) {
+        const a = Math.PI + (k / 6) * Math.PI;
+        ctx.beginPath(); ctx.moveTo(x - 4, 232); ctx.quadraticCurveTo(x - 4 + Math.cos(a) * 20, 218 + Math.sin(a) * 14, x - 4 + Math.cos(a) * 36, 236 + Math.abs(Math.sin(a)) * 10); ctx.stroke();
+      }
+    }
+    ctx.lineCap = 'butt';
+  },
+};
+function wbBack(ctx, hz) { stadiumBack(ctx, wbLook, hz); }
+function wbInit() { return { t: 0, warn: 0, storm: 0, wind: 1, dunes: [], prev: new Map() }; }
+function duneH(d) {
+  if (d.age < DUNE.rise) return DUNE.h * d.age / DUNE.rise;
+  if (d.age < DUNE.rise + DUNE.stay) return DUNE.h;
+  return Math.max(0, DUNE.h * (1 - (d.age - DUNE.rise - DUNE.stay) / DUNE.sink));
+}
+// two dune spots on the main floor: dune edges 60 px from the floor ends, 120 px between dune centres, 80 px
+// from each live fighter
+function pickDunes(fighters) {
+  const S = STAGE.main, lo = S.x1 + 60 + DUNE.w / 2, hi = S.x2 - 60 - DUNE.w / 2;
+  for (let tries = 0; tries < 300; tries++) {
+    const a = lo + Math.random() * (hi - lo), b = lo + Math.random() * (hi - lo);
+    if (Math.abs(a - b) < 120) continue;
+    if (fighters.some(f => !f.dead && (Math.abs(f.x - a) < 80 || Math.abs(f.x - b) < 80))) continue;
+    return [a, b];
+  }
+  return null;
+}
+function wbUpdate(hz, fighters) {
+  hz.t++;
+  const S = STAGE.main;
+  // every 25 s: 1 s warning, then the storm blows and two dunes rise
+  if (hz.t % 1500 === 700 && !hz.warn && !hz.storm && !hz.dunes.length) hz.warn = DUNE.warn;
+  if (hz.warn > 0 && --hz.warn === 0) {
+    hz.storm = DUNE.storm; hz.wind = Math.random() < 0.5 ? -1 : 1;
+    const xs = pickDunes(fighters);
+    if (xs) for (const x of xs) {
+      hz.dunes.push({ x, age: 0 });
+      burst(x, S.y, '#e0c080', 14, 4);
+    }
+  }
+  if (hz.storm > 0) hz.storm--;
+  for (const d of hz.dunes) d.age++;
+  hz.dunes = hz.dunes.filter(d => d.age < DUNE.rise + DUNE.stay + DUNE.sink);
+  for (const f of fighters) {
+    const r = hz.prev.get(f);
+    if (r && !f.dead && f.y <= S.y + 2) {
+      for (const d of hz.dunes) {
+        const T = S.y - duneH(d), x1 = d.x - DUNE.w / 2, x2 = d.x + DUNE.w / 2, hw = f.w / 2;
+        if (f.x + hw <= x1 || f.x - hw >= x2 || f.y <= T + 0.01) continue;
+        const rising = d.age <= DUNE.rise;
+        if (rising || r.y <= T + 0.01) {
+          // overlapping a rising dune, or arriving from above: stand on top, never inside
+          if (f.vy >= 0) {
+            f.land(T, false);
+            if (!f.move) f.upUsed = f.sideUsed = false;
+          } else f.y = T;
+        } else if (r.x < d.x) { f.x = x1 - hw; f.vx = Math.min(0, f.vx); }
+        else { f.x = x2 + hw; f.vx = Math.max(0, f.vx); }
+      }
+    }
+    hz.prev.set(f, { x: f.x, y: f.y });
+  }
+}
+function wbGround(ctx, hz) {
+  stadiumGround(ctx, wbLook);
+  if (!hz || !game.hazards) return;
+  const S = STAGE.main;
+  for (const d of hz.dunes) {
+    const h = duneH(d);
+    if (h <= 0.5) continue;
+    const x1 = d.x - DUNE.w / 2, x2 = d.x + DUNE.w / 2, T = S.y - h;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x1 - 6, T - 6, DUNE.w + 12, h + 6); ctx.clip();
+    const g = ctx.createLinearGradient(0, T, 0, S.y);
+    g.addColorStop(0, '#f0d090'); g.addColorStop(1, '#c89a55');
+    blob(ctx, g, () => {
+      ctx.moveTo(x1 - 2, S.y); ctx.lineTo(x1, T + 12); ctx.quadraticCurveTo(x1, T, x1 + 14, T);
+      ctx.lineTo(x2 - 14, T); ctx.quadraticCurveTo(x2, T, x2, T + 12); ctx.lineTo(x2 + 2, S.y); ctx.closePath();
+    }, 2.5);
+    ctx.strokeStyle = 'rgba(150,100,40,0.4)'; ctx.lineWidth = 2;
+    for (let k = 1; k < 4; k++) {
+      const y = T + k * h / 4;
+      ctx.beginPath(); ctx.moveTo(x1 + 4, y); ctx.quadraticCurveTo(d.x, y - 6, x2 - 4, y + 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+function wbFront(ctx, hz) {
+  if (hz.storm <= 0) return;
+  // thin blown sand: short faint streaks and a few specks, kept light so the fighters stay clear
+  const fade = Math.min(1, hz.storm / 30, (DUNE.storm - hz.storm) / 20 + 0.2);
+  ctx.globalAlpha = 0.4 * fade;
+  ctx.strokeStyle = '#f0d090'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let k = 0; k < 60; k++) {
+    const y = 30 + ((k * 197) % 660), sp = 16 + (k % 5) * 4, wob = Math.sin(game.t / 9 + k) * 4;
+    const x = ((game.t * sp * hz.wind + k * 331) % 1500 + 1500) % 1500 - 110;
+    ctx.moveTo(x, y + wob); ctx.lineTo(x - hz.wind * (18 + k % 3 * 8), y + wob);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#e8c880';
+  for (let k = 0; k < 40; k++) {
+    const y = 20 + ((k * 89 + 13) % 680), x = ((game.t * (9 + k % 4 * 3) * hz.wind + k * 523) % 1400 + 1400) % 1400 - 60;
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+function wbOverlay(ctx, hz) {
+  if (hz.warn > 0) {
+    hazardText(ctx, 'SANDSTORM', '#f0d090', hz.warn, DUNE.warn, 190, 54);
+    ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillStyle = '#f2f2f2'; ctx.textAlign = 'center';
+    ctx.fillText('dunes are about to rise on the field', 640, 218);
+  }
+}
+
 // ---- register ----
 
 STAGES.push(
@@ -672,5 +1071,13 @@ STAGES.push(
     back: wvBack, ground: ctx => stadiumGround(ctx, wvLook), init: wvInit, update: wvUpdate, drawOverlay: wvOverlay },
   { id: 'neyland', name: 'Neyland Stadium', school: 'Tennessee', home: 'tennessee', hazard: 'The Vol Navy: boats off the edges to land on (they sink)',
     back: ctx => stadiumBack(ctx, neylandLook), ground: neylandGround, init: neylandInit, update: neylandUpdate, drawOverlay: neylandOverlay },
+  { id: 'jordanhare', name: 'Jordan-Hare Stadium', school: 'Auburn', home: 'auburn', hazard: 'War Eagle circles, then dives at one fighter',
+    back: jordanBack, ground: ctx => stadiumGround(ctx, jordanLook), init: jordanInit, update: jordanUpdate, drawFront: jordanFront, drawOverlay: jordanOverlay },
+  { id: 'vaught', name: 'Vaught-Hemingway Stadium', school: 'Ole Miss', home: 'olemiss', hazard: 'Grove tents: land on one to bounce high',
+    back: vaughtBack, ground: vaughtGround, init: vaughtInit, update: vaughtUpdate },
+  { id: 'daviswade', name: 'Davis Wade Stadium', school: 'Mississippi State', home: 'missstate', hazard: 'Cowbells: jump the sound waves on the floor',
+    back: davisBack, ground: ctx => stadiumGround(ctx, davisLook), init: davisInit, update: davisUpdate, drawFront: davisFront, drawOverlay: davisOverlay },
+  { id: 'williamsbrice', name: 'Williams-Brice Stadium', school: 'South Carolina', home: 'southcarolina', hazard: 'Sandstorm: dunes rise on the field and block the way',
+    back: wbBack, ground: wbGround, init: wbInit, update: wbUpdate, drawFront: wbFront, drawOverlay: wbOverlay },
 );
 for (const st of STAGES) if (!st.draw) st.draw = (c, hz) => { st.back(c, hz); st.ground(c, hz); };
