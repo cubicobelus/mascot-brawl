@@ -31,5 +31,21 @@
 <script src="js/cpu.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/main.js"></script>
+<!-- Phone notice: shown on touch-first devices, every visit, nothing stored. -->
+<div id="phoneNotice" style="display:none;position:fixed;inset:0;z-index:99999;place-items:center;background:rgba(5,9,22,.85);padding:24px;font:16px/1.5 system-ui,sans-serif;color:#fff;text-align:center">
+  <div style="max-width:320px;background:#0b1530;border:2px solid #ffd27a;border-radius:12px;padding:20px 22px">
+    <div style="font-weight:700;color:#ffd27a;margin-bottom:6px">Best on a computer</div>
+    <div style="color:#c8d3e6;margin-bottom:14px">Mascot Brawl needs a keyboard. Plug one in or play on a computer.</div>
+    <button type="button" style="font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#ffd27a;color:#0b1530;cursor:pointer">Play anyway</button>
+  </div>
+</div>
+<script>
+(function () {
+  var n = document.getElementById('phoneNotice');
+  if (!n || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  n.style.display = 'grid';
+  n.querySelector('button').addEventListener('click', function () { n.style.display = 'none'; });
+})();
+</script>
 </body>
 </html>

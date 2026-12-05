@@ -551,6 +551,14 @@ function drawSelect() {
   ctx.fillStyle = '#9fb0c8';
   ctx.font = '12px system-ui, sans-serif';
   ctx.fillText(`Player 2: ${game.p2cpu ? 'CPU' : 'human'} (C to switch).  Fight: move, jump, F/K attack, G/L special, attack + special with a full meter for the Heisman.`, STAGE.w / 2, 710);
+  // credit line, select screen only: small, dim, letter-spaced, bottom right
+  ctx.save();
+  ctx.textAlign = 'right';
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.letterSpacing = '2px';
+  ctx.fillStyle = 'rgba(159,176,200,0.5)';
+  ctx.fillText('A GAME BY CUBICOBELUS', STAGE.w - 14, 712);
+  ctx.restore();
 }
 
 function drawStageSelect() {

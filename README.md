@@ -31,14 +31,15 @@ screen.
 
 ## Mascots
 
-The first wave is every SEC and Big 12 mascot. Playable so far: **Hairy Dawg** (Georgia), **Mike the Tiger** (LSU),
-**Bevo** (Texas) and **Pistol Pete** (Oklahoma State). The rest show as coming soon.
+The first wave is every SEC and Big 12 mascot: all 32 are playable, from **Hairy Dawg** (Georgia) and **Mike the
+Tiger** (LSU) to **Bevo** (Texas) and **Pistol Pete** (Oklahoma State).
 
 ## Stages
 
-- **Practice Field**: no hazards.
-- **Boone Pickens Stadium** (Oklahoma State): the Spirit Rider gallops across the field after a KO, the O-S-U
-  chant bumps anyone on the floating platforms, and a prairie wind sometimes pushes everyone sideways.
+16 stages: a neutral Practice Field with no hazards, plus 15 home stadiums, each with its own hazard (switch hazards
+off with **H** on the stage select). For example, at Boone Pickens Stadium (Oklahoma State) the Spirit Rider gallops
+across the field after a KO, the O-S-U chant bumps anyone on the floating platforms, and a prairie wind sometimes
+pushes everyone sideways.
 
 ## License
 
