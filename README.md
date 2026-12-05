@@ -4,6 +4,8 @@ A platform fighter in your browser with college football mascots. Knock the othe
 stage: the more damage they have, the farther they fly. Plain HTML and JavaScript on a canvas, no build step,
 no dependencies.
 
+![Mascot Brawl character select: a grid of SEC and Big 12 mascots.](preview.jpg)
+
 ## Play
 
 **[Play in your browser](https://cubicobelus.github.io/mascot-brawl/)**: nothing to download or install. Needs a
