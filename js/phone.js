@@ -54,12 +54,16 @@ function phoneFrame(now) {
   if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
 
   // a window onto the 1280 x 720 stage that covers the screen, a little zoomed in, panning slowly
-  const k = phone.t / PHONE_STAY, cover = Math.max(pw / 1280, ph / 720);
-  const zoom = 1.12 + 0.1 * Math.sin(k * Math.PI);
+  const k = phone.t / PHONE_STAY, portrait = ph > pw;
+  // upright: frame the vertical band that holds the stands, platforms and floor (y 30 to 610) so it fills the screen height
+  // and pan across the wider stage; sideways: cover the screen, a little zoomed in
+  const cover = portrait ? Math.max(pw / 1280, ph / 580) : Math.max(pw / 1280, ph / 720);
+  const zoom = portrait ? 1 + 0.04 * Math.sin(k * Math.PI) : 1.12 + 0.1 * Math.sin(k * Math.PI);
   const s = cover * zoom, vw = pw / s, vh = ph / s;
   const ax = Math.max(0, (1280 - vw) / 2), ay = Math.max(0, (720 - vh) / 2);
   const p = phone.dir * (k * 2 - 1);  // sweeps from one side to the other
-  const cx = 640 + ax * p, cy = 360 + ay * Math.sin(k * Math.PI * 2) * 0.8;
+  const cx = 640 + ax * p;
+  const cy = portrait ? Math.min(720 - vh / 2, 320 + (580 - vh) / 2 + 0) : 360 + ay * Math.sin(k * Math.PI * 2) * 0.8;
   const place = depth => {  // the sky and stands move less than the field, for depth
     const x = 640 + (cx - 640) * depth, y = 360 + (cy - 360) * depth;
     ctx.setTransform(s, 0, 0, s, pw / 2 - x * s, ph / 2 - y * s);
