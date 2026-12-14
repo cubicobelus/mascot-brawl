@@ -8,7 +8,7 @@ no dependencies.
 
 ## Play
 
-**[Play in your browser](https://cubicobelus.github.io/mascot-brawl/)**: nothing to download or install. Needs a
+**[▶ Play in your browser](https://cubicobelus.github.io/mascot-brawl/)**: nothing to download or install. Needs a
 keyboard.
 
 To run it offline, download the repo and open `index.html` in a browser.
