@@ -18,6 +18,8 @@ body.phone #game { position: fixed; inset: 0; width: 100vw; height: 100%; aspect
 .pc-sub { margin: 6px 0 18px; font-size: 16px; color: #9fb0c8; }
 #phoneShare { font: inherit; font-weight: bold; padding: 12px 24px; border: 0; border-radius: 10px; background: #ffd27a; color: #0b1530; cursor: pointer; }
 #phoneShare:active { filter: brightness(.9); }
+.pc-credit { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); font-size: 11px; letter-spacing: 2px;
+  color: rgba(159,176,200,.8); text-shadow: 0 1px 6px rgba(0,0,0,.9); user-select: none; pointer-events: none; }
 /* held sideways: the logo and icon sit beside the words so the card stays short */
 @media (orientation: landscape) and (max-height: 520px) {
   .pc-box { width: min(100%, 640px); flex-direction: row; gap: 22px; padding: 16px 22px; text-align: left; }
