@@ -2,3 +2,29 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1220; }
 body { display: flex; align-items: center; justify-content: center; }
 #game { display: block; width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; background: #0b1220; }
+
+/* the phone screen: a card over the stages' slow drift (js/phone.js) */
+body.phone { display: block; }
+body.phone #game { position: fixed; inset: 0; width: 100vw; height: 100%; aspect-ratio: auto; }
+#phoneCard { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: linear-gradient(rgba(11,18,32,.35), rgba(11,18,32,.6)); font-family: system-ui, sans-serif; color: #fff; text-align: center; }
+#phoneCard[hidden] { display: none; }
+.pc-box { width: min(100%, 360px); padding: 26px 22px 24px; border-radius: 14px; background: rgba(11,21,48,.86);
+  border: 1px solid rgba(159,176,200,.35); box-shadow: 0 10px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.pc-logo { font-weight: bold; font-size: 34px; letter-spacing: .5px; line-height: 1.05; }
+.pc-icon { width: 120px; height: 56px; fill: none; stroke: #ffd27a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pc-text { display: flex; flex-direction: column; align-items: center; }
+.pc-head { margin: 0; font-weight: bold; font-size: 20px; line-height: 1.25; }
+.pc-sub { margin: 6px 0 18px; font-size: 16px; color: #9fb0c8; }
+#phoneShare { font: inherit; font-weight: bold; padding: 12px 24px; border: 0; border-radius: 10px; background: #ffd27a; color: #0b1530; cursor: pointer; }
+#phoneShare:active { filter: brightness(.9); }
+/* held sideways: the logo and icon sit beside the words so the card stays short */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pc-box { width: min(100%, 640px); flex-direction: row; gap: 22px; padding: 16px 22px; text-align: left; }
+  .pc-box .pc-logo { font-size: 28px; flex: 0 0 auto; }
+  .pc-logo { max-width: 6.5em; }
+  .pc-icon { width: 84px; height: 40px; flex: 0 0 auto; }
+  .pc-text { align-items: flex-start; }
+  .pc-head { font-size: 18px; }
+  .pc-sub { margin-bottom: 12px; }
+}

@@ -18,7 +18,30 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- A device with no mouse or trackpad can't play: it gets the phone card over a slow drift across the stages (js/phone.js).
+     ?phone or #phone shows it on a computer too. Nothing is stored. -->
+<script>
+window.PHONE_MODE = /[?&]phone(?:[=&#]|$)/.test(location.search) || /^#phone\b/.test(location.hash) ||
+  !(window.matchMedia && matchMedia('(any-pointer: fine)').matches);
+if (window.PHONE_MODE) document.body.className = 'phone';
+</script>
 <canvas id="game" width="1280" height="720"></canvas>
+<div id="phoneCard" hidden>
+  <div class="pc-box">
+    <div class="pc-logo">MASCOT BRAWL</div>
+    <svg class="pc-icon" viewBox="0 0 120 56" aria-hidden="true">
+      <rect x="2" y="10" width="78" height="40" rx="5"/>
+      <path d="M12 21h6M24 21h6M36 21h6M48 21h6M60 21h6M12 30h6M24 30h6M36 30h6M48 30h6M60 30h6M22 40h38"/>
+      <rect x="94" y="6" width="24" height="44" rx="12"/>
+      <path d="M106 6v14"/>
+    </svg>
+    <div class="pc-text">
+      <p class="pc-head">Mascot Brawl needs a keyboard</p>
+      <p class="pc-sub">Open it on a computer to fight.</p>
+      <button type="button" id="phoneShare">Send me the link</button>
+    </div>
+  </div>
+</div>
 
 <script src="js/input.js"></script>
 <script src="js/stage.js"></script>
@@ -30,22 +53,7 @@
 <script src="js/fighter.js"></script>
 <script src="js/cpu.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/phone.js"></script>
 <script src="js/main.js"></script>
-<!-- Phone notice: shown on touch-first devices, every visit, nothing stored. -->
-<div id="phoneNotice" style="display:none;position:fixed;inset:0;z-index:99999;place-items:center;background:rgba(5,9,22,.85);padding:24px;font:16px/1.5 system-ui,sans-serif;color:#fff;text-align:center">
-  <div style="max-width:320px;background:#0b1530;border:2px solid #ffd27a;border-radius:12px;padding:20px 22px">
-    <div style="font-weight:700;color:#ffd27a;margin-bottom:6px">Best on a computer</div>
-    <div style="color:#c8d3e6;margin-bottom:14px">Mascot Brawl needs a keyboard. Plug one in or play on a computer.</div>
-    <button type="button" style="font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#ffd27a;color:#0b1530;cursor:pointer">Play anyway</button>
-  </div>
-</div>
-<script>
-(function () {
-  var n = document.getElementById('phoneNotice');
-  if (!n || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
-  n.style.display = 'grid';
-  n.querySelector('button').addEventListener('click', function () { n.style.display = 'none'; });
-})();
-</script>
 </body>
 </html>

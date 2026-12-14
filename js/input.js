@@ -5,13 +5,15 @@
 const Input = (() => {
   const BUFFER = 15;
   const down = new Set(), pressed = new Map();  // code -> ticks since the press
-  addEventListener('keydown', e => {
-    if (!down.has(e.code)) pressed.set(e.code, 0);
-    down.add(e.code);
-    if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
-  });
-  addEventListener('keyup', e => down.delete(e.code));
-  addEventListener('blur', () => down.clear());
+  if (!window.PHONE_MODE) {  // the phone screen has no controls at all
+    addEventListener('keydown', e => {
+      if (!down.has(e.code)) pressed.set(e.code, 0);
+      down.add(e.code);
+      if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+    });
+    addEventListener('keyup', e => down.delete(e.code));
+    addEventListener('blur', () => down.clear());
+  }
 
   const MAPS = [
     { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], attack: ['KeyF'], special: ['KeyG'] },

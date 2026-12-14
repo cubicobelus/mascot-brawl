@@ -8,6 +8,7 @@ const ctx = canvas.getContext('2d');
 // stays sharp on big and high-density screens instead of being a small picture stretched up.
 let viewScale = 1;
 function fitCanvas() {
+  if (window.PHONE_MODE) return;  // the phone screen sizes the canvas itself (js/phone.js)
   const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const w = Math.max(320, Math.round(r.width * dpr));
   if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * 9 / 16); }
@@ -651,4 +652,4 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+if (window.PHONE_MODE) startPhone(); else requestAnimationFrame(frame);
